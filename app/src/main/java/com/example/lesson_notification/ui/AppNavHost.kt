@@ -41,6 +41,7 @@ import com.example.lesson_notification.ui.screens.HomeScreen
 import com.example.lesson_notification.ui.screens.ReminderDetailsScreen
 import com.example.lesson_notification.util.BitmapLoader
 import com.example.lesson_notification.util.NotificationHelper
+import com.example.lesson_notification.util.NotificationHelper.hasNotificationPermission
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -127,10 +128,12 @@ fun AppNavHost(modifier: Modifier = Modifier) {
                         navController.navigate(ReminderDetailsRoute(reminderId = id))
                     },
                     onSendBigTextNotificationClick = { reminder ->
-                        NotificationHelper.showNotification(context, reminder)
+                        if (!hasNotificationPermission(context))
+                            NotificationHelper.showNotification(context, reminder)
                     },
                     onSendActionNotificationClick = { reminder ->
-                        NotificationHelper.showUrgentNotification(context, reminder)
+                        if (!hasNotificationPermission(context))
+                            NotificationHelper.showUrgentNotification(context, reminder)
                     }
                 )
             }
