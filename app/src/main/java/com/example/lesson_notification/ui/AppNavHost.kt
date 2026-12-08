@@ -1,7 +1,12 @@
 package com.example.lesson_notification.ui
 
+import android.Manifest
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -19,6 +24,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -31,7 +38,9 @@ import com.example.lesson_notification.ui.navigation.ReminderDetailsRoute
 import com.example.lesson_notification.ui.screens.HomeScreen
 import com.example.lesson_notification.ui.screens.ReminderDetailsScreen
 import com.example.lesson_notification.util.BitmapLoader
+import com.example.lesson_notification.util.NotificationHelper
 
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppNavHost(modifier: Modifier = Modifier) {
@@ -41,7 +50,19 @@ fun AppNavHost(modifier: Modifier = Modifier) {
     val isDetails = backStackEntry?.destination?.hasRoute<ReminderDetailsRoute>() == true
 
     // Состояние выданного разрешения (пока заглушка false — оживим на Лайв-шаге 1)
-    var hasPermission by remember { mutableStateOf(false) }
+    var hasPermission = remember { NotificationHelper.hasNotificationPermission(context) }
+
+    // Перепроверка разрешения при возврате пользователя в приложение
+    // Проверка того, какой сейчас жизненный цикл активности и выполнение кода
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        hasPermission = NotificationHelper.hasNotificationPermission(context)
+    }
+
+    // Запрос разрешения через систему контрактов — для вызова проверки разрешения
+    val permissionLauncher =
+        rememberLauncherForActivityResult(contract = ActivityResultContracts.RequestPermission()) {
+            hasPermission = it
+        }
 
     // Храним строковый Uri выбранного фото в rememberSaveable (переживает поворот экрана),
     // а сам Bitmap декодируем через remember
@@ -84,13 +105,12 @@ fun AppNavHost(modifier: Modifier = Modifier) {
                     selectedBitmap = selectedBitmap,
                     reminders = sampleReminders,
                     onRequestPermissionClick = {
-                        // TODO (Лайв-шаг 1): Запустить системный диалог разрешения POST_NOTIFICATIONS
-                        Toast.makeText(context, "Лайв-шаг 1: Запрос разрешения", Toast.LENGTH_SHORT)
-                            .show()
+                        // Кнопка, которая будет нажиматься при вызове разрешения
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     },
                     onOpenSettingsClick = {
-                        // TODO (Лайв-шаг 1): Открыть системные настройки уведомлений приложения
-                        Toast.makeText(context, "Лайв-шаг 1: Настройки", Toast.LENGTH_SHORT).show()
+                        // Кнопка, которая будет переводить пользователя в настройки системы
+                        NotificationHelper.openAppNotificationSettings(context)
                     },
                     onPickPhotoClick = {
                         // TODO (Лайв-шаг 3): Открыть системный Photo Picker
@@ -105,9 +125,7 @@ fun AppNavHost(modifier: Modifier = Modifier) {
                         navController.navigate(ReminderDetailsRoute(reminderId = id))
                     },
                     onSendBigTextNotificationClick = { reminder ->
-                        // TODO (Лайв-шаг 2 и 4): Отправить BigText уведомление с DeepLink
-                        Toast.makeText(context, "Лайв-шаг 2: ${reminder.title}", Toast.LENGTH_SHORT)
-                            .show()
+                        NotificationHelper.showNotification(context, reminder)
                     },
                     onSendActionNotificationClick = { reminder ->
                         // TODO (Лайв-шаг 5): Отправить срочное уведомление с кнопкой действия
