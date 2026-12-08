@@ -31,9 +31,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import com.example.lesson_notification.model.sampleReminders
 import com.example.lesson_notification.ui.navigation.HomeRoute
+import com.example.lesson_notification.ui.navigation.REMINDER_DEEP_LINK_BASE
 import com.example.lesson_notification.ui.navigation.ReminderDetailsRoute
 import com.example.lesson_notification.ui.screens.HomeScreen
 import com.example.lesson_notification.ui.screens.ReminderDetailsScreen
@@ -128,15 +130,18 @@ fun AppNavHost(modifier: Modifier = Modifier) {
                         NotificationHelper.showNotification(context, reminder)
                     },
                     onSendActionNotificationClick = { reminder ->
-                        // TODO (Лайв-шаг 5): Отправить срочное уведомление с кнопкой действия
-                        Toast.makeText(context, "Лайв-шаг 5: ${reminder.title}", Toast.LENGTH_SHORT)
-                            .show()
+                        NotificationHelper.showUrgentNotification(context, reminder)
                     }
                 )
             }
 
-            // TODO (Лайв-шаг 4): Добавить параметр deepLinks = listOf(navDeepLink<ReminderDetailsRoute>(...))
-            composable<ReminderDetailsRoute> { entry ->
+            composable<ReminderDetailsRoute>(
+                deepLinks = listOf(
+                    navDeepLink<ReminderDetailsRoute>(
+                        basePath = REMINDER_DEEP_LINK_BASE
+                    )
+                )
+            ) { entry ->
                 val route = entry.toRoute<ReminderDetailsRoute>()
                 val reminder = sampleReminders.find { it.id == route.reminderId }
                 ReminderDetailsScreen(reminder = reminder)
